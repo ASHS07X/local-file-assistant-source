@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local File Assistant</title>
+    <link rel="stylesheet" href="/static/style.css?v=19">
+</head>
+<body>
+
+<div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="brand">
+<h2>Local File Assistant</h2>
+            </div>
+            <span class="sidebar-status" data-state="checking" role="status" aria-live="polite" aria-label="Checking Ollama status">●</span>
+        </div>
+
+        <nav class="sidebar-actions" aria-label="Chat actions">
+            <button class="sidebar-action new-chat" type="button">
+                <span class="action-icon" aria-hidden="true">＋</span>
+                <span>New chat</span>
+            </button>
+            <button class="sidebar-action" id="searchChatsBtn" type="button" aria-expanded="false" aria-controls="chatSearchWrap">
+                <svg class="action-icon search-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.3"></circle>
+                    <path d="m15.5 15.5 4.2 4.2"></path>
+                </svg>
+                <span>Search chats</span>
+            </button>
+            <div id="chatSearchWrap" class="chat-search-wrap" hidden>
+                <input id="chatSearch" type="search" placeholder="Search chats" autocomplete="off" aria-label="Search chats">
+            </div>
+            <button class="sidebar-action" id="memorySettingsBtn" type="button">
+                <span class="action-icon" aria-hidden="true">✧</span>
+                <span>Memory &amp; settings</span>
+            </button>
+        </nav>
+
+        <div class="chat-history">
+            <div class="sidebar-section" id="pinnedSection">
+                <h3 class="section-title">Pinned</h3>
+                <div id="pinnedChatList"></div>
+            </div>
+            <div class="sidebar-section">
+                <h3 class="section-title">Recents</h3>
+                <div id="chatList"></div>
+            </div>
+            <div class="sidebar-section archived-section">
+                <button class="archive-toggle" id="archiveToggle" type="button" aria-expanded="false">
+                    <span>Archived</span>
+                    <span class="archive-chevron" aria-hidden="true">›</span>
+                </button>
+                <div id="archivedChatList" style="display: none;"></div>
+            </div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <span class="local-indicator"><span aria-hidden="true">●</span> Local AI</span>
+            <span>Powered by Ollama</span>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="drop-overlay" id="dropOverlay" hidden aria-hidden="true">Drop files to attach</div>
+
+        <header class="topbar">
+            <span>Local File Assistant</span>
+            <div class="topbar-tools">
+                <label for="modelSelect">Model</label>
+                <select id="modelSelect" disabled aria-label="Local Ollama model">
+                    <option>Loading local models…</option>
+                </select>
+                <span class="status" id="systemStatus" data-state="checking">● CHECKING OLLAMA</span>
+            </div>
+        </header>
+
+        <section class="welcome">
+            <h1>What would you like to understand?</h1>
+            <h2>A local chat app for file questions, answers, and plans.</h2>
+
+            <p>
+                Add a file, ask a question, or tell me what you want to plan. Your files stay on this device.
+            </p>
+
+            <div class="welcome-prompts" aria-label="Try a prompt">
+                <button type="button" data-prefill="Summarize the key points in my file and cite the pages.">Summarize a file</button>
+                <button type="button" data-prefill="Compare the attached files and cite the source for each difference.">Compare files</button>
+                <button type="button" data-prefill="Read the attached question bank. Show the units and question counts you find, then help me answer one unit at a time in simple exam-ready bullet points. Cite each answer and track what is complete.">Study from a question bank</button>
+                <button type="button" data-prefill="Help me make a practical plan. Ask me for any important missing details.">Make a plan</button>
+            </div>
+
+        </section>
+
+        <section class="chat-area">
+            <p id="chatLoadStatus" class="chat-load-status" role="status" aria-live="polite" hidden></p>
+            <div id="messages" class="messages"></div>
+            <div class="chat-box">
+
+                <textarea
+                    id="message"
+                    placeholder="Ask about a file, get an answer, or make a plan…"
+                ></textarea>
+
+                <div id="attachmentPreview" class="attachment-preview" hidden aria-live="polite"></div>
+                <p id="voiceStatus" class="voice-status" aria-live="polite" hidden></p>
+
+                <div class="chat-controls">
+
+                    <label for="fileInput" class="attach">
+                        + Add files
+                    </label>
+                    <span id="attachmentStatus" class="attachment-status" role="status" aria-live="polite"></span>
+
+                    <input
+                        type="file"
+                        id="fileInput"
+                        multiple
+                        aria-label="Add files for local reading"
+                        hidden
+                    >
+
+                    <div class="composer-actions">
+                        <span class="composer-hint">Local file reading · no cloud upload · code only when you ask</span>
+                        <button id="voiceModeBtn" class="voice-mode-button" type="button" aria-pressed="false" title="Turn on automatic local spoken replies. Microphone recording remains push-to-talk.">Voice Mode Off</button>
+                        <button id="voiceBtn" class="voice-button" type="button" aria-label="Start voice input" aria-pressed="false" title="Speak a message; review the transcription before sending" disabled>🎙 Speak</button>
+                        <button id="sendBtn" type="button">Send ↑</button>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+</div>
+
+<div class="settings-overlay" id="settingsOverlay" hidden>
+    <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <header class="settings-header">
+            <div>
+                <h2 id="settingsTitle">Memory &amp; settings</h2>
+                <p>Everything here stays on this device.</p>
+            </div>
+            <button class="settings-close" id="settingsCloseBtn" type="button" aria-label="Close settings">×</button>
+        </header>
+        <section class="voice-preferences" aria-labelledby="voicePreferencesTitle">
+            <div class="voice-preferences-heading">
+                <h3 id="voicePreferencesTitle">Voice playback</h3>
+                <p>English uses Kokoro’s local British voices; Tamil uses local Kuyil. Set up once while online, then speech works offline.</p>
+            </div>
+            <div class="voice-preferences-grid">
+                <div class="voice-preference-field">
+                    <label for="englishVoiceSelect">English voice</label>
+                    <div class="voice-preference-row">
+                        <select id="englishVoiceSelect" class="voice-preference-select">
+                            <option value="bm_fable">Fable · British male</option>
+                        </select>
+                        <button class="voice-preview-btn" id="previewEnglishVoiceBtn" type="button">Preview</button>
+                    </div>
+                </div>
+                <div class="voice-preference-field">
+                    <label for="tamilModelSelect">Tamil model size</label>
+                    <select id="tamilModelSelect" class="voice-preference-select">
+                        <option value="1.4m">Kuyil 1.4m</option>
+                        <option value="5m">Kuyil 5m</option>
+                        <option value="20m">Kuyil 20m</option>
+                    </select>
+                </div>
+                <div class="voice-preference-field">
+                    <label for="tamilVoiceSelect">Tamil voice</label>
+                    <div class="voice-preference-row">
+                        <select id="tamilVoiceSelect" class="voice-preference-select">
+                            <option value="male">Male · Kuyil</option>
+                            <option value="female">Female · Kuyil</option>
+                        </select>
+                        <button class="voice-preview-btn" id="previewTamilVoiceBtn" type="button">Preview</button>
+                    </div>
+                </div>
+                <label class="speech-rate-control" for="speechRateInput">
+                    <span>Speech speed <output id="speechRateValue" for="speechRateInput">1.0×</output></span>
+                    <input id="speechRateInput" type="range" min="0.75" max="1.5" step="0.05" value="1">
+                </label>
+            </div>
+            <p id="voicePreferencesStatus" class="voice-preferences-status" aria-live="polite">Saved in Local File Assistant’s local app data.</p>
+        </section>
+        <label class="memory-toggle" for="memoryEnabledToggle">
+            <span>
+                <strong>Use local memory</strong>
+                <small>Remember useful details you share and use them in future chats.</small>
+            </span>
+            <input id="memoryEnabledToggle" type="checkbox" checked>
+        </label>
+        <p class="memory-privacy-note">Sensitive details are only saved after you choose “Save”. Turn memory off any time; saved notes remain until you delete them.</p>
+        <section class="personal-profile-section" aria-labelledby="personalProfileTitle">
+            <div class="personal-profile-heading">
+                <div>
+                    <h3 id="personalProfileTitle">Personal Profile</h3>
+                    <p>Keep your background and preferences here so Local File Assistant can tailor replies to you.</p>
+                </div>
+            </div>
+            <label class="memory-toggle profile-use-toggle" for="profileEnabledToggle">
+                <span>
+                    <strong>Use my profile in replies</strong>
+                    <small>Your full profile and response preferences are sent only to local Ollama.</small>
+                </span>
+                <input id="profileEnabledToggle" type="checkbox" checked>
+            </label>
+            <label class="profile-editor-label" for="personalProfileText">Your personal details</label>
+            <textarea id="personalProfileText" class="personal-profile-editor" maxlength="50000" spellcheck="false" placeholder="Add your background, education, skills, projects, interests, goals, and other details."></textarea>
+            <label class="profile-editor-label" for="personalBehaviorText">How Local File Assistant should assist you</label>
+            <textarea id="personalBehaviorText" class="personal-profile-editor behavior-editor" maxlength="12000" placeholder="Add your preferred name, explanation style, step-by-step preferences, and other response preferences."></textarea>
+            <div class="personal-profile-actions">
+                <button id="savePersonalProfileBtn" class="profile-primary-button" type="button">Save profile</button>
+                <button id="clearPersonalProfileBtn" class="settings-text-button danger-text" type="button">Clear profile</button>
+            </div>
+            <p id="personalProfileStatus" class="profile-import-status" aria-live="polite"></p>
+            <p class="personal-profile-privacy">Saved in Local File Assistant’s local app data, separate from chat memories. Clearing this profile does not delete saved memories or chats.</p>
+        </section>
+        <section class="profile-import">
+            <button class="settings-text-button import-toggle" id="profileImportToggle" type="button" aria-expanded="false" aria-controls="profileImportPanel">Import from ChatGPT</button>
+            <div id="profileImportPanel" class="profile-import-panel" hidden>
+                <p class="profile-import-copy">Choose your ChatGPT export ZIP. Local File Assistant reads only your written messages and any custom instructions it can find. It won’t keep the ZIP or old chat text.</p>
+                <label class="import-file-label" for="profileExportFile">Choose export ZIP</label>
+                <input id="profileExportFile" type="file" accept=".zip,application/zip" hidden>
+                <span id="profileExportName" class="profile-export-name">No export selected</span>
+                <label class="import-paste-label" for="profileSupplementalText">Saved memories or instructions (optional)</label>
+                <textarea id="profileSupplementalText" class="profile-supplemental" maxlength="30000" placeholder="Paste saved memories or custom instructions here if they are not in the export."></textarea>
+                <button id="profileAnalyzeBtn" class="profile-primary-button" type="button">Review profile locally</button>
+                <p id="profileImportStatus" class="profile-import-status" aria-live="polite"></p>
+                <div id="profileDraftPanel" class="profile-draft-panel" hidden>
+                    <div class="profile-draft-heading">
+                        <div>
+                            <h4>Review profile details</h4>
+                            <p id="profileDraftSummary"></p>
+                        </div>
+                    </div>
+                    <div class="profile-draft-tools">
+                        <button id="selectSafeProfileBtn" class="settings-text-button" type="button">Select safe details</button>
+                        <button id="clearProfileSelectionBtn" class="settings-text-button" type="button">Clear selection</button>
+                    </div>
+                    <div id="profileDraftList" class="profile-draft-list"></div>
+                    <div class="profile-draft-actions">
+                        <button id="saveProfileDraftBtn" class="profile-primary-button" type="button">Save selected details</button>
+                        <button id="discardProfileDraftBtn" class="settings-text-button danger-text" type="button">Discard draft</button>
+                    </div>
+                    <p class="profile-draft-privacy">This review draft exists only in this page session. Close or refresh the app before saving and you’ll need to import again.</p>
+                </div>
+            </div>
+        </section>
+        <div class="memory-list-heading">
+            <h3>Saved memories</h3>
+            <button id="clearMemoryBtn" class="settings-text-button danger-text" type="button">Clear all</button>
+        </div>
+        <div id="memoryList" class="memory-list" aria-live="polite"></div>
+        <p id="settingsFeedback" class="settings-feedback" aria-live="polite"></p>
+    </section>
+</div>
+
+<script type="module" src="/static/script.js?v=19"></script>
+</body>
+</html>
